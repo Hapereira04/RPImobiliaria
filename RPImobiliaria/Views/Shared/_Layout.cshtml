@@ -119,8 +119,8 @@
                                 <li><a href="/" class="footer-link">Início</a></li>
                                 <li><a asp-controller="Imovels" asp-action="Index" class="footer-link">Imóveis</a></li>
                                 <li><a asp-controller="Home" asp-action="QuemSomos" class="footer-link">Quem Somos</a></li>
-                                <li><a href="#" class="footer-link">Política de Privacidade</a></li>
-                                <li><a href="#" class="footer-link">Política de Cookies</a></li>
+                                <li><a asp-controller="Home" asp-action="Privacidade" class="footer-link">Política de Privacidade</a></li>
+                                <li><a asp-controller="Home" asp-action="Cookies" class="footer-link">Política de Cookies</a></li>
                                 <li><a href="https://www.livroreclamacoes.pt/" target="_blank" class="footer-link text-warning"><i class="bi bi-book small me-1"></i> Livro de Reclamações Online</a></li>
                             </ul>
                         </div>
@@ -235,5 +235,36 @@
     }
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    <!-- BANNER DE CONSENTIMENTO DE COOKIES -->
+    <div id="cookieConsentBanner" class="position-fixed bottom-0 start-0 end-0 bg-dark text-white border-top border-secondary shadow-lg p-3" style="z-index: 1080; display: none;">
+        <div class="container d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div class="small">
+                <i class="bi bi-shield-lock-fill text-primary me-1"></i>
+                Utilizamos cookies essenciais e funcionais para garantir a melhor experiência de navegação no nosso website. Consulte a nossa
+                <a asp-controller="Home" asp-action="Privacidade" class="text-info text-decoration-underline">Política de Privacidade</a> e
+                <a asp-controller="Home" asp-action="Cookies" class="text-info text-decoration-underline">Política de Cookies</a>.
+            </div>
+            <div class="d-flex gap-2 flex-shrink-0">
+                <button type="button" id="btnAceitarCookies" class="btn btn-primary btn-sm fw-bold px-3">Aceitar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const banner = document.getElementById("cookieConsentBanner");
+            const btnAceitar = document.getElementById("btnAceitarCookies");
+            if (banner && !localStorage.getItem("rp_cookies_aceites")) {
+                banner.style.display = "block";
+            }
+            if (btnAceitar) {
+                btnAceitar.addEventListener("click", function () {
+                    localStorage.setItem("rp_cookies_aceites", "true");
+                    banner.style.display = "none";
+                });
+            }
+        });
+    </script>
 </body>
 </html>

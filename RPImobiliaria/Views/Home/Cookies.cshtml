@@ -1,0 +1,91 @@
+﻿@{
+    ViewData["Title"] = "Política de Cookies";
+}
+
+<style>
+    .texto-legal-justificado p,
+    .texto-legal-justificado li,
+    .texto-legal-justificado td {
+        text-align: justify;
+    }
+
+    .titulo-ciano-rp {
+        color: #00d0ec !important;
+    }
+</style>
+
+<section class="py-5 bg-body-tertiary border-bottom">
+    <div class="container py-lg-3">
+        <p class="text-uppercase fw-semibold small titulo-ciano-rp mb-2">Informação Legal</p>
+        <h1 class="display-6 fw-bold mb-2 text-body-emphasis">Política de Cookies</h1>
+        <p class="text-body-secondary mb-0">Última atualização: @DateTime.Now.ToString("dd/MM/yyyy")</p>
+    </div>
+</section>
+
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card border border-secondary-subtle shadow-sm p-4 p-lg-5 bg-white text-dark" data-bs-theme="light">
+                <div class="card-body text-dark texto-legal-justificado">
+
+                    <h2 class="h5 fw-bold titulo-ciano-rp mb-3">1. O que são Cookies?</h2>
+                    <p class="mb-4 text-dark">
+                        Cookies são pequenos ficheiros de texto armazenados no seu computador, telemóvel ou tablet através do navegador (browser) quando visita um website. Estes ficheiros permitem que o site reconheça o seu dispositivo, memorize as suas preferências de navegação e garanta o correto funcionamento e segurança da plataforma.
+                    </p>
+
+                    <h2 class="h5 fw-bold titulo-ciano-rp mb-3">2. Que tipos de Cookies utilizamos?</h2>
+                    <p class="text-dark">O website da <strong>RP Mediação Imobiliária</strong> (Rui Pereira, NIF 220356572, AMI 18006) utiliza as seguintes categorias de cookies e armazenamento local:</p>
+
+                    <div class="table-responsive my-4">
+                        <table class="table table-bordered align-middle bg-white text-dark">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-dark">Categoria</th>
+                                    <th class="text-dark">Finalidade</th>
+                                    <th class="text-dark">Duração</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="text-dark" style="text-align: left;"><strong>Estritamente Necessários e Segurança</strong><br><small class="text-secondary">(Ex: <code>.AspNetCore.Antiforgery</code>, <code>.AspNetCore.Identity.Application</code>)</small></td>
+                                    <td class="text-dark">Essenciais para o funcionamento técnico do site, proteção dos formulários contra ataques (CSRF) e manutenção da sessão iniciada na área reservada. Não requerem consentimento prévio nos termos da Lei n.º 41/2004.</td>
+                                    <td class="text-dark" style="text-align: left;">Sessão / Até terminar sessão</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-dark" style="text-align: left;"><strong>Preferências e Funcionalidade</strong><br><small class="text-secondary">(Ex: Tema Claro/Escuro e Consentimento de Cookies)</small></td>
+                                    <td class="text-dark">Memorizam a escolha do utilizador relativamente ao modo visual (claro ou escuro) e o estado de aceitação do aviso de cookies.</td>
+                                    <td class="text-dark" style="text-align: left;">Persistente (até limpeza no navegador)</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-dark" style="text-align: left;"><strong>Conteúdos Externos (Mapas)</strong><br><small class="text-secondary">(Google Maps)</small></td>
+                                    <td class="text-dark">Utilizados na secção de localização para apresentar o mapa interativo do escritório em Ovar. Podem definir cookies técnicos da Google aquando do carregamento do mapa.</td>
+                                    <td class="text-dark" style="text-align: left;">Definida pelo fornecedor (Google)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h2 class="h5 fw-bold titulo-ciano-rp mb-3">3. Como gerir ou desativar Cookies no seu navegador?</h2>
+                    <p class="text-dark">
+                        Pode, a qualquer momento, bloquear, restringir ou eliminar os cookies armazenados no seu dispositivo através das definições do seu navegador de internet:
+                    </p>
+                    <ul class="mb-4 text-dark">
+                        <li><strong>Google Chrome:</strong> Definições &gt; Privacidade e segurança &gt; Cookies e outros dados de sites</li>
+                        <li><strong>Mozilla Firefox:</strong> Definições &gt; Privacidade e Segurança &gt; Cookies e dados de sites</li>
+                        <li><strong>Apple Safari:</strong> Preferências &gt; Privacidade &gt; Gerir dados de websites</li>
+                        <li><strong>Microsoft Edge:</strong> Definições &gt; Cookies e permissões do site</li>
+                    </ul>
+                    <p class="mb-4 text-dark">
+                        Note que a desativação de cookies estritamente necessários poderá impedir o correto funcionamento de algumas funcionalidades do site, como o envio de formulários de contacto ou o início de sessão.
+                    </p>
+
+                    <h2 class="h5 fw-bold titulo-ciano-rp mb-3">4. Contactos e Alterações</h2>
+                    <p class="mb-0 text-dark">
+                        Para qualquer esclarecimento adicional sobre esta Política de Cookies, contacte-nos através do e-mail <a href="mailto:ruipereira.imo@gmail.com">ruipereira.imo@gmail.com</a> ou do telefone <a href="tel:+351934192147">+351 934 192 147</a>. Reservamo-nos o direito de atualizar esta política sempre que necessário para refletir alterações legais ou técnicas no website.
+                    </p>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
