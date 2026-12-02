@@ -6,6 +6,10 @@
 }
 
 <style>
+    .validation-summary-valid {
+        display: none;
+    }
+
     .dropzone-area {
         border: 2px dashed var(--bs-primary);
         border-radius: 8px;
@@ -17,10 +21,11 @@
         transition: all 0.3s ease;
     }
 
-        .dropzone-area:hover, .dropzone-area.dragover {
-            background-color: #f8f9fa;
-            border-color: var(--bs-success);
-        }
+    .dropzone-area:hover,
+    .dropzone-area.dragover {
+        background-color: #f8f9fa;
+        border-color: var(--bs-success);
+    }
 
     .gallery-container {
         display: flex;
@@ -41,48 +46,45 @@
         transition: transform 0.2s ease, opacity 0.2s ease;
     }
 
-        .photo-thumbnail.dragging {
-            opacity: 0.4;
-            transform: scale(0.9);
-            cursor: grabbing;
-        }
+    .photo-thumbnail.dragging {
+        opacity: 0.4;
+        transform: scale(0.9);
+        cursor: grabbing;
+    }
 
-        .photo-thumbnail.drag-over {
-            border: 2px solid var(--bs-warning);
-            transform: scale(1.05);
-        }
+    .photo-thumbnail.drag-over {
+        border: 2px solid var(--bs-warning);
+        transform: scale(1.05);
+    }
 
-        .photo-thumbnail img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+    .photo-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
-        .photo-thumbnail .photo-actions {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0,0,0,0.6);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
+    .photo-thumbnail .photo-actions {
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
 
-        .photo-thumbnail:hover .photo-actions {
-            opacity: 1;
-        }
+    .photo-thumbnail:hover .photo-actions {
+        opacity: 1;
+    }
 
     .photo-badge {
         position: absolute;
         top: 5px;
         left: 5px;
         background: var(--bs-primary);
-        color: white;
+        color: #121820;
         font-weight: bold;
         font-size: 0.7rem;
         padding: 2px 6px;
@@ -93,17 +95,22 @@
 
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold text-body-emphasis"><i class="bi bi-pencil-square text-primary me-2"></i> Editar Imóvel</h2>
-        <a asp-action="Index" class="btn btn-outline-secondary fw-bold shadow-sm"><i class="bi bi-arrow-left"></i> Voltar</a>
+        <h2 class="fw-bold text-body-emphasis">
+            <i class="bi bi-pencil-square text-primary me-2"></i> Editar Imóvel
+        </h2>
+        <a asp-action="Gestao" class="btn btn-outline-secondary fw-bold shadow-sm">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
     </div>
 
-    <form asp-action="Edit" enctype="multipart/form-data" id="imovelForm">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data" id="imovelForm">
+        <div asp-validation-summary="All" class="alert alert-danger shadow-sm mb-4"></div>
 
-        <!-- CAMPOS OCULTOS -->
         <input type="hidden" asp-for="Id" />
         <input type="hidden" asp-for="DataRegisto" />
         <input type="hidden" asp-for="ConsultorId" />
-        <input type="hidden" id="fotosRemovidasInput" name="FotosRemovidasIds" value="" />
+        <input type="hidden" asp-for="EmDestaque" />
+        <input type="hidden" id="existingPhotoOrder" name="existingPhotoOrder" value="" />
 
         <div class="row">
             <!-- COLUNA PRINCIPAL -->
@@ -118,11 +125,12 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-4 form-floating">
                                 <input asp-for="Referencia" class="form-control bg-white text-dark border-secondary-subtle" placeholder="Ref" />
-                                <label asp-for="Referencia" class="text-dark fw-bold">Referência</label>
+                                <label asp-for="Referencia" class="text-dark fw-bold">Referência (Ex: REF-001)</label>
                             </div>
                             <div class="col-md-8 form-floating">
                                 <input asp-for="Titulo" class="form-control bg-white text-dark border-secondary-subtle" placeholder="Título" required />
                                 <label asp-for="Titulo" class="text-dark fw-bold">Título do Anúncio *</label>
+                                <span asp-validation-for="Titulo" class="text-danger small"></span>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -136,7 +144,7 @@
                     </div>
                 </div>
 
-                <!-- GALERIA -->
+                <!-- GALERIA DE FOTOGRAFIAS -->
                 <div class="card shadow-sm border-secondary-subtle bg-white mb-4">
                     <div class="card-header bg-white border-bottom border-secondary-subtle py-3 fw-bold text-dark">
                         <i class="bi bi-camera text-primary me-1"></i> Galeria de Fotografias
@@ -145,19 +153,21 @@
                         <input type="file" id="fotosInputReal" name="novasFotos" multiple accept="image/*" class="d-none" />
                         <div id="dropzone" class="dropzone-area">
                             <i class="bi bi-cloud-arrow-up text-primary" style="font-size: 3rem;"></i>
-                            <h5 class="mt-2 text-dark fw-bold">Clique ou arraste novas fotos</h5>
+                            <h5 class="mt-2 text-dark fw-bold">Clique ou arraste novas fotografias</h5>
+                            <p class="small text-muted mb-0">Arraste as miniaturas para alterar a ordem ou a Capa</p>
                         </div>
                         <div id="gallery" class="gallery-container"></div>
                     </div>
                 </div>
 
-                <!-- ÁREAS E DIVISÕES -->
+                <!-- ÁREAS E DIVISÕES (DINÂMICO CONSOANTE A CATEGORIA) -->
                 <div class="card shadow-sm border-secondary-subtle bg-white mb-4" id="seccaoAreasDivisoes">
                     <div class="card-header bg-white border-bottom border-secondary-subtle py-3 fw-bold text-dark">
                         <i class="bi bi-rulers text-primary me-1"></i> Áreas e Divisões
                     </div>
                     <div class="card-body p-4">
                         <div class="row g-3">
+                            <!-- Campos Específicos de Terreno -->
                             <div class="col-md-6 col-lg-3 form-floating" id="blocoCamposTerreno" style="display: none;">
                                 <select asp-for="TipoTerreno" id="selectTipoTerreno" class="form-select bg-white text-dark border-secondary-subtle">
                                     <option value="">-- Selecione --</option>
@@ -165,7 +175,7 @@
                                     <option value="Rústico">Rústico</option>
                                     <option value="Misto">Misto</option>
                                 </select>
-                                <label asp-for="TipoTerreno" class="text-dark fw-bold text-truncate">Tipo Terreno</label>
+                                <label asp-for="TipoTerreno" class="text-dark fw-bold text-truncate">Tipo de Terreno</label>
                             </div>
 
                             <div class="col-md-6 col-lg-3 form-floating" id="campoAreaUrbana" style="display: none;">
@@ -178,37 +188,44 @@
                                 <label asp-for="AreaRustica" class="text-dark fw-bold text-truncate">Área Rústica (m²)</label>
                             </div>
 
+                            <!-- Área Bruta / Total -->
                             <div class="col-md-6 col-lg-3 form-floating" id="campoAreaBruta">
                                 <input asp-for="AreaBruta" id="inputAreaBruta" class="form-control bg-white text-dark border-secondary-subtle" type="number" step="0.01" placeholder="Área Bruta" required />
                                 <label asp-for="AreaBruta" class="text-dark fw-bold text-truncate" id="labelAreaBruta">Área Total (m²) *</label>
                             </div>
 
+                            <!-- Área Útil -->
                             <div class="col-md-6 col-lg-3 form-floating campo-residencial" id="campoAreaUtil">
                                 <input asp-for="AreaUtil" class="form-control bg-white text-dark border-secondary-subtle" type="number" step="0.01" placeholder="Área Útil" />
                                 <label asp-for="AreaUtil" class="text-dark fw-bold text-truncate">Área Útil (m²)</label>
                             </div>
 
+                            <!-- Quartos / Tipologia -->
                             <div class="col-md-6 col-lg-3 form-floating campo-habitacao" id="campoQuartos">
                                 <input asp-for="Quartos" class="form-control bg-white text-dark border-secondary-subtle" type="number" placeholder="Quartos" />
-                                <label asp-for="Quartos" class="text-dark fw-bold text-truncate">Quartos / Tip</label>
+                                <label asp-for="Quartos" class="text-dark fw-bold text-truncate">Quartos / Tip.</label>
                             </div>
 
+                            <!-- WC -->
                             <div class="col-md-6 col-lg-3 form-floating campo-residencial" id="campoWC">
                                 <input asp-for="CasasBanho" class="form-control bg-white text-dark border-secondary-subtle" type="number" placeholder="WC" />
                                 <label asp-for="CasasBanho" class="text-dark fw-bold text-truncate">Casas de Banho</label>
                             </div>
 
-                            <div class="col-md-6 col-lg-3 form-floating campo-residencial" id="campoGaragem">
+                            <!-- Garagem -->
+                            <div class="col-md-6 col-lg-4 form-floating campo-residencial" id="campoGaragem">
                                 <input asp-for="Estacionamento" class="form-control bg-white text-dark border-secondary-subtle" type="number" placeholder="Garagem" />
                                 <label asp-for="Estacionamento" class="text-dark fw-bold text-truncate">Estacionamento</label>
                             </div>
 
-                            <div class="col-md-6 col-lg-6 form-floating campo-habitacao" id="campoPiso">
+                            <!-- Piso / Andar -->
+                            <div class="col-md-6 col-lg-4 form-floating campo-habitacao" id="campoPiso">
                                 <input asp-for="Piso" class="form-control bg-white text-dark border-secondary-subtle" type="number" placeholder="Piso" />
                                 <label asp-for="Piso" class="text-dark fw-bold text-truncate">Andar / Piso</label>
                             </div>
 
-                            <div class="col-md-6 col-lg-6 form-floating campo-residencial" id="campoAno">
+                            <!-- Ano Construção -->
+                            <div class="col-md-6 col-lg-4 form-floating campo-residencial" id="campoAno">
                                 <input asp-for="AnoConstrucao" class="form-control bg-white text-dark border-secondary-subtle" type="number" placeholder="Ano" />
                                 <label asp-for="AnoConstrucao" class="text-dark fw-bold text-truncate">Ano Construção</label>
                             </div>
@@ -248,7 +265,7 @@
                     </div>
                 }
 
-                <!-- DADOS PRIVADOS (Comissão em % / € e Switch de IVA) -->
+                <!-- DADOS PRIVADOS (COMISSÃO % / € BIDIRECIONAL + IVA + DOCUMENTOS) -->
                 <div class="card shadow-sm bg-white border-start border-5 border-warning mb-4">
                     <div class="card-header bg-white border-bottom border-secondary-subtle fw-bold text-dark py-3">
                         <i class="bi bi-eye-slash-fill text-warning me-1"></i> Dados Privados (Equipa)
@@ -258,33 +275,56 @@
                             <input asp-for="MoradaExata" class="form-control bg-white text-dark border-secondary-subtle" placeholder="Morada" />
                             <label asp-for="MoradaExata" class="text-dark fw-bold">Morada Exata</label>
                         </div>
-                        <div class="row g-3 mb-3">
+
+                        <div class="row g-3 mb-3 align-items-center">
                             <div class="col-md-3 form-floating">
                                 <input asp-for="NumeroContrato" class="form-control bg-white text-dark border-secondary-subtle" placeholder="Contrato" />
                                 <label asp-for="NumeroContrato" class="text-dark fw-bold">Nº Contrato</label>
                             </div>
-
                             <div class="col-md-3 form-floating">
-                                <input asp-for="PercentagemComissao" class="form-control bg-white text-dark border-secondary-subtle" id="inputComissaoPercent" type="number" step="0.01" min="0" max="100" placeholder="%" />
+                                <input asp-for="PercentagemComissao" id="inputComissaoPercent" class="form-control bg-white text-dark border-secondary-subtle" type="number" step="0.01" min="0" max="100" placeholder="%" />
                                 <label asp-for="PercentagemComissao" class="text-dark fw-bold">Comissão (%)</label>
                             </div>
-
                             <div class="col-md-3 form-floating">
-                                <input asp-for="ValorComissao" class="form-control bg-white text-dark fw-bold border-secondary-subtle" id="inputComissaoValor" style="color: #198754 !important;" type="number" step="0.01" placeholder="Comissão" />
-                                <label asp-for="ValorComissao" class="text-dark fw-bold">Comissão Prevista (€)</label>
+                                <input asp-for="ValorComissao" id="inputComissaoValor" class="form-control bg-white text-dark fw-bold border-secondary-subtle" style="color: #198754 !important;" type="number" step="0.01" min="0" placeholder="Comissão" />
+                                <label asp-for="ValorComissao" class="text-dark fw-bold">Comissão (€)</label>
                             </div>
-
-                            <div class="col-md-3 d-flex align-items-center">
-                                <div class="form-check form-switch ps-4">
+                            <div class="col-md-3">
+                                <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" asp-for="ComissaoComIva" id="checkComissaoIva" />
-                                    <label class="form-check-label text-dark fw-bold small" for="checkComissaoIva">Comissão inclui IVA (23%)</label>
+                                    <label class="form-check-label text-dark fw-bold small" for="checkComissaoIva">Inclui IVA (23%)</label>
                                 </div>
                             </div>
                         </div>
-                        <div class="mb-3 p-3 border border-warning-subtle rounded bg-white">
-                            <label class="form-label text-dark small text-uppercase fw-bold"><i class="bi bi-file-earmark-pdf text-warning me-1"></i> Novos Docs Privados (Opcional)</label>
+
+                        <!-- DOCUMENTOS PRIVADOS EXISTENTES E NOVOS -->
+                        <div class="mb-3 p-3 border border-warning-subtle rounded bg-light">
+                            <label class="form-label text-dark small text-uppercase fw-bold d-block">
+                                <i class="bi bi-file-earmark-pdf text-warning me-1"></i> Documentos Privados
+                            </label>
+
+                            @if (Model.Documentos != null && Model.Documentos.Any())
+                            {
+                                <ul class="list-group mb-3">
+                                    @foreach (var doc in Model.Documentos)
+                                    {
+                                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white">
+                                            <a href="@doc.CaminhoFicheiro" target="_blank" class="text-decoration-none text-dark fw-medium text-truncate me-2">
+                                                <i class="bi bi-file-earmark-text text-primary me-1"></i> @doc.NomeFicheiro
+                                            </a>
+                                            <div class="form-check form-check-inline mb-0">
+                                                <input class="form-check-input border-danger" type="checkbox" name="documentosRemover" value="@doc.Id" id="delDoc_@doc.Id">
+                                                <label class="form-check-label text-danger small fw-bold" for="delDoc_@doc.Id">Apagar</label>
+                                            </div>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+
+                            <label class="form-label text-muted small mb-1">Adicionar novos documentos:</label>
                             <input type="file" name="documentosUpload" multiple accept=".pdf,.doc,.docx,.xls,.xlsx" class="form-control bg-white text-dark border-warning-subtle" />
                         </div>
+
                         <div class="form-floating">
                             <textarea asp-for="ObservacoesInternas" class="form-control bg-white text-dark border-secondary-subtle" style="height: 80px"></textarea>
                             <label asp-for="ObservacoesInternas" class="text-dark fw-bold">Notas Internas</label>
@@ -296,21 +336,21 @@
             <!-- BARRA LATERAL -->
             <div class="col-lg-4">
                 <div class="card shadow-lg border-primary mb-4 position-sticky" style="top: 1rem;">
-                    <div class="card-body bg-primary text-white text-center rounded pb-4">
-                        <h5 class="fw-bold mb-3">Preço de Venda</h5>
+                    <div class="card-body bg-primary text-dark text-center rounded pb-4">
+                        <h5 class="fw-bold mb-3">Preço do Imóvel</h5>
 
                         <!-- PREÇO FORMATADO COM MÁSCARA -->
                         <div class="input-group input-group-lg mb-2">
-                            <input type="hidden" name="Preco" id="inputPrecoImovel" value="@(Model?.Preco.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0")" />
+                            <input type="hidden" name="Preco" id="inputPrecoImovel" value="@Model.Preco.ToString("0.00", new System.Globalization.CultureInfo("pt-PT"))" />
                             <input type="text" id="inputPrecoFormatado" class="form-control fw-bold text-center bg-white text-dark border-0" style="color: #198754 !important;" placeholder="0,00" autocomplete="off" required />
                             <span class="input-group-text fw-bold bg-white border-0 text-dark">€</span>
                         </div>
 
-                        <!-- SWITCH PREÇO DESDE -->
-                        <div class="form-check form-switch p-2 bg-light rounded border text-start mb-4">
+                        <!-- OPÇÃO PREÇO "DESDE" -->
+                        <div class="form-check form-switch p-2 bg-white rounded border text-start mb-4">
                             <input class="form-check-input ms-0 me-2" type="checkbox" asp-for="PrecoDesde" id="checkPrecoDesde" />
                             <label class="form-check-label text-dark fw-bold small" for="checkPrecoDesde">
-                                <i class="bi bi-tag-fill text-primary me-1"></i> Preço "Desde" (Prédio / Empreendimento)
+                                <i class="bi bi-tag-fill text-primary me-1"></i> Preço "Desde" (Empreendimento)
                             </label>
                         </div>
 
@@ -321,16 +361,12 @@
                             <label asp-for="CategoriaImovelId" class="form-label small fw-bold text-dark">Categoria</label>
                             <select asp-for="CategoriaImovelId" id="selectCategoriaImovel" class="form-select form-select-sm mb-3 bg-white text-dark border-secondary-subtle" asp-items="ViewBag.CategoriaImovelId"></select>
 
-                            <div id="blocoEstado">
-                                <label asp-for="EstadoImovelId" class="form-label small fw-bold text-dark">Estado</label>
-                                <select asp-for="EstadoImovelId" class="form-select form-select-sm mb-3 bg-white text-dark border-secondary-subtle" asp-items="ViewBag.EstadoImovelId"></select>
-                            </div>
+                            <label asp-for="EstadoImovelId" class="form-label small fw-bold text-dark">Estado</label>
+                            <select asp-for="EstadoImovelId" class="form-select form-select-sm mb-3 bg-white text-dark border-secondary-subtle" asp-items="ViewBag.EstadoImovelId"></select>
 
                             <div id="blocoCertificado">
                                 <label asp-for="CertificadoEnergeticoId" class="form-label small fw-bold text-dark">Cl. Energética</label>
-                                <select asp-for="CertificadoEnergeticoId" class="form-select form-select-sm mb-3 bg-white text-dark border-secondary-subtle" asp-items="ViewBag.CertificadoEnergeticoId">
-                                    <option value="">-- Isento / Não Aplicável --</option>
-                                </select>
+                                <select asp-for="CertificadoEnergeticoId" class="form-select form-select-sm mb-3 bg-white text-dark border-secondary-subtle" asp-items="ViewBag.CertificadoEnergeticoId"></select>
                             </div>
 
                             <label asp-for="StatusImovelId" class="form-label small fw-bold text-dark">Status do Anúncio</label>
@@ -341,14 +377,17 @@
                                 <option value="">-- Opcional --</option>
                             </select>
 
-                            <div class="form-check form-switch p-2 bg-light rounded border">
-                                <input class="form-check-input ms-0 me-2" type="checkbox" asp-for="OcultoDoCatalogo" id="checkOculto" />
-                                <label class="form-check-label text-dark fw-bold small" for="checkOculto">
-                                    <i class="bi bi-eye-slash me-1"></i> Ocultar do catálogo
+                            <div class="form-check form-switch pt-2 border-top">
+                                <input class="form-check-input" type="checkbox" asp-for="OcultoDoCatalogo" id="checkOculto" />
+                                <label class="form-check-label small fw-bold text-dark" for="checkOculto">
+                                    Ocultar do catálogo público
                                 </label>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold shadow text-dark"><i class="bi bi-save-fill me-2"></i> Guardar Alterações</button>
+
+                        <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold shadow text-dark">
+                            <i class="bi bi-save-fill me-2"></i> Guardar Alterações
+                        </button>
                     </div>
                 </div>
             </div>
@@ -361,7 +400,7 @@
     <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content bg-transparent border-0">
             <div class="modal-body text-center position-relative p-0">
-                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" style="z-index: 10;"></button>
                 <img id="zoomImagem" src="" class="img-fluid rounded shadow-lg" style="max-height: 90vh;">
             </div>
         </div>
@@ -372,70 +411,64 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script src="~/js/localizacao-cascata.js" asp-append-version="true"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-
-            // ==========================================
-            // 1. MÁSCARA DO PREÇO (100.000,00)
-            // ==========================================
-            const oculto = document.getElementById('inputPrecoImovel');
-            const visual = document.getElementById('inputPrecoFormatado');
-
-            function formatarParaEurosVisuais(valorNumerico) {
-                if (!valorNumerico || isNaN(valorNumerico)) return '';
-                return valorNumerico.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            }
-
-            if (visual && oculto) {
-                let precoStr = oculto.value;
-                let precoInicial = parseFloat(precoStr.replace(',', '.'));
-
-                if (!isNaN(precoInicial) && precoInicial > 0) {
-                    visual.value = formatarParaEurosVisuais(precoInicial);
-                    oculto.value = precoInicial.toFixed(2).replace('.', ',');
-                }
-
-                visual.addEventListener('input', function(e) {
-                    let apenasNumeros = e.target.value.replace(/\D/g, '');
-
-                    if (apenasNumeros === '') {
-                        e.target.value = '';
-                        oculto.value = '0,00';
-                        oculto.dispatchEvent(new Event('input'));
-                        return;
-                    }
-
-                    let numeroReal = parseInt(apenasNumeros, 10) / 100;
-                    e.target.value = formatarParaEurosVisuais(numeroReal);
-                    oculto.value = numeroReal.toFixed(2).replace('.', ',');
-                    oculto.dispatchEvent(new Event('input'));
-                });
+        document.addEventListener("DOMContentLoaded", function () {
+            function parseNum(val) {
+                if (!val) return 0;
+                const limpo = val.toString().replace(/\./g, '').replace(',', '.');
+                const n = parseFloat(limpo);
+                return isNaN(n) ? 0 : n;
             }
 
             // ==========================================
-            // 2. CÁLCULO DA COMISSÃO (% <-> €)
+            // 1. MÁSCARA DE PREÇO
+            // ==========================================
+            const inputFormatado = document.getElementById('inputPrecoFormatado');
+            const inputRealPreco = document.getElementById('inputPrecoImovel');
+
+            function atualizarCamposPreco(centavosInt) {
+                const valorNumerico = (centavosInt / 100);
+                inputFormatado.value = valorNumerico.toLocaleString('pt-PT', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).replace(/\s/g, '.');
+
+                inputRealPreco.value = valorNumerico.toFixed(2).replace('.', ',');
+                inputRealPreco.dispatchEvent(new Event('input'));
+            }
+
+            const valorInicialCentavos = @((long)Math.Round(Model.Preco * 100));
+            atualizarCamposPreco(valorInicialCentavos);
+
+            inputFormatado.addEventListener('input', function () {
+                const apenasDigitos = this.value.replace(/\D/g, '');
+                const centavos = parseInt(apenasDigitos || '0', 10);
+                atualizarCamposPreco(centavos);
+            });
+
+            // ==========================================
+            // 2. CÁLCULO BIDIRECIONAL DA COMISSÃO (% <-> €)
             // ==========================================
             const inputPercent = document.getElementById('inputComissaoPercent');
             const inputValor = document.getElementById('inputComissaoValor');
 
-            function converterParaNum(stringValor) {
-                if (!stringValor) return 0;
-                let num = parseFloat(stringValor.toString().replace(/\./g, '').replace(',', '.'));
-                return isNaN(num) ? 0 : num;
-            }
+            if (inputRealPreco && inputPercent && inputValor) {
+                const pInicial = parseNum(inputRealPreco.value);
+                const pctInicial = parseNum(inputPercent.value);
+                const vInicial = parseNum(inputValor.value);
 
-            if (oculto && inputPercent && inputValor) {
-                oculto.addEventListener('input', function() {
-                    let p = converterParaNum(this.value);
-                    let pct = converterParaNum(inputPercent.value);
-                    if (pct > 0 && p > 0) {
-                        inputValor.value = ((p * pct) / 100.0).toFixed(2);
+                if (pInicial > 0) {
+                    if (pctInicial > 0 && vInicial === 0) {
+                        inputValor.value = ((pInicial * pctInicial) / 100.0).toFixed(2);
+                    } else if (vInicial > 0 && pctInicial === 0) {
+                        inputPercent.value = ((vInicial / pInicial) * 100.0).toFixed(2);
                     }
-                });
+                }
 
-                inputPercent.addEventListener('input', function() {
-                    let p = converterParaNum(oculto.value);
-                    let pct = converterParaNum(this.value);
+                inputPercent.addEventListener('input', function () {
+                    const p = parseNum(inputRealPreco.value);
+                    const pct = parseNum(this.value);
                     if (pct > 0 && p > 0) {
                         inputValor.value = ((p * pct) / 100.0).toFixed(2);
                     } else if (this.value === '') {
@@ -443,19 +476,27 @@
                     }
                 });
 
-                inputValor.addEventListener('input', function() {
-                    let p = converterParaNum(oculto.value);
-                    let v = converterParaNum(this.value);
+                inputValor.addEventListener('input', function () {
+                    const p = parseNum(inputRealPreco.value);
+                    const v = parseNum(this.value);
                     if (v > 0 && p > 0) {
                         inputPercent.value = ((v / p) * 100.0).toFixed(2);
                     } else if (this.value === '') {
                         inputPercent.value = '';
                     }
                 });
+
+                inputRealPreco.addEventListener('input', function () {
+                    const p = parseNum(this.value);
+                    const pct = parseNum(inputPercent.value);
+                    if (pct > 0 && p > 0) {
+                        inputValor.value = ((p * pct) / 100.0).toFixed(2);
+                    }
+                });
             }
 
             // ==========================================
-            // 3. ADAPTAÇÃO DE TERRENOS E ÁREAS
+            // 3. ADAPTAÇÃO DINÂMICA POR CATEGORIA (TERRENO / COMÉRCIO / HABITAÇÃO)
             // ==========================================
             const selectCategoria = document.getElementById('selectCategoriaImovel');
             const camposHabitacao = document.querySelectorAll('.campo-habitacao');
@@ -471,35 +512,6 @@
             const inputAreaRustica = document.getElementById('inputAreaRustica');
             const inputAreaBruta = document.getElementById('inputAreaBruta');
 
-            function atualizarFormularioPorCategoria() {
-                if (!selectCategoria) return;
-                const texto = selectCategoria.options[selectCategoria.selectedIndex]?.text.toLowerCase() || '';
-
-                const isTerreno = texto.includes('terreno') || texto.includes('lote');
-                const isLojaComercio = texto.includes('loja') || texto.includes('armazém');
-
-                if (isTerreno) {
-                    camposHabitacao.forEach(el => { el.style.display = 'none'; const i = el.querySelector('input'); if (i) i.value = ''; });
-                    camposResidenciais.forEach(el => { el.style.display = 'none'; const i = el.querySelector('input'); if (i) i.value = ''; });
-                    if (blocoCertificado) blocoCertificado.style.display = 'none';
-                    if (labelAreaBruta) labelAreaBruta.innerText = 'Área Total (m²) *';
-                    if (blocoCamposTerreno) blocoCamposTerreno.style.display = '';
-                    atualizarCamposTerreno();
-                } else if (isLojaComercio) {
-                    camposHabitacao.forEach(el => { el.style.display = 'none'; const i = el.querySelector('input'); if (i) i.value = ''; });
-                    camposResidenciais.forEach(el => el.style.display = '');
-                    if (blocoCertificado) blocoCertificado.style.display = '';
-                    if (labelAreaBruta) labelAreaBruta.innerText = 'Área Bruta (m²) *';
-                    if (blocoCamposTerreno) blocoCamposTerreno.style.display = 'none';
-                } else {
-                    camposHabitacao.forEach(el => el.style.display = '');
-                    camposResidenciais.forEach(el => el.style.display = '');
-                    if (blocoCertificado) blocoCertificado.style.display = '';
-                    if (labelAreaBruta) labelAreaBruta.innerText = 'Área Bruta / Total *';
-                    if (blocoCamposTerreno) blocoCamposTerreno.style.display = 'none';
-                }
-            }
-
             function atualizarCamposTerreno() {
                 const tipo = selectTipoTerreno?.value;
                 if (tipo === 'Misto') {
@@ -508,19 +520,22 @@
                 } else if (tipo === 'Urbano') {
                     campoAreaUrbana.style.display = '';
                     campoAreaRustica.style.display = 'none';
+                    if (inputAreaRustica) inputAreaRustica.value = '';
                 } else if (tipo === 'Rústico') {
                     campoAreaUrbana.style.display = 'none';
                     campoAreaRustica.style.display = '';
+                    if (inputAreaUrbana) inputAreaUrbana.value = '';
                 } else {
                     campoAreaUrbana.style.display = 'none';
                     campoAreaRustica.style.display = 'none';
                 }
             }
 
-            function somarAreasMisto() {
+            function somarAreasTerreno() {
                 const tipo = selectTipoTerreno?.value;
-                const u = converterParaNum(inputAreaUrbana?.value);
-                const r = converterParaNum(inputAreaRustica?.value);
+                const u = parseNum(inputAreaUrbana?.value);
+                const r = parseNum(inputAreaRustica?.value);
+
                 if (tipo === 'Misto' && (u > 0 || r > 0)) {
                     inputAreaBruta.value = (u + r).toFixed(2);
                 } else if (tipo === 'Urbano' && u > 0) {
@@ -530,15 +545,51 @@
                 }
             }
 
-            if (selectCategoria) selectCategoria.addEventListener('change', atualizarFormularioPorCategoria);
-            if (selectTipoTerreno) selectTipoTerreno.addEventListener('change', () => { atualizarCamposTerreno(); somarAreasMisto(); });
-            if (inputAreaUrbana) inputAreaUrbana.addEventListener('input', somarAreasMisto);
-            if (inputAreaRustica) inputAreaRustica.addEventListener('input', somarAreasMisto);
+            function atualizarFormularioPorCategoria() {
+                if (!selectCategoria) return;
+                const texto = selectCategoria.options[selectCategoria.selectedIndex]?.text.toLowerCase() || '';
 
-            atualizarFormularioPorCategoria();
+                const isTerreno = texto.includes('terreno') || texto.includes('lote');
+                const isLojaComercio = texto.includes('loja') || texto.includes('armazém') || texto.includes('armazem') || texto.includes('comércio') || texto.includes('negócio') || texto.includes('trespasse');
+
+                if (isTerreno) {
+                    camposHabitacao.forEach(el => el.style.display = 'none');
+                    camposResidenciais.forEach(el => el.style.display = 'none');
+                    if (blocoCertificado) blocoCertificado.style.display = 'none';
+                    if (labelAreaBruta) labelAreaBruta.innerText = 'Área Total (m²) *';
+                    if (blocoCamposTerreno) blocoCamposTerreno.style.display = '';
+                    atualizarCamposTerreno();
+                } else if (isLojaComercio) {
+                    camposHabitacao.forEach(el => el.style.display = 'none');
+                    camposResidenciais.forEach(el => el.style.display = '');
+                    if (blocoCertificado) blocoCertificado.style.display = '';
+                    if (labelAreaBruta) labelAreaBruta.innerText = 'Área Bruta (m²) *';
+                    if (blocoCamposTerreno) blocoCamposTerreno.style.display = 'none';
+                    if (campoAreaUrbana) campoAreaUrbana.style.display = 'none';
+                    if (campoAreaRustica) campoAreaRustica.style.display = 'none';
+                } else {
+                    camposHabitacao.forEach(el => el.style.display = '');
+                    camposResidenciais.forEach(el => el.style.display = '');
+                    if (blocoCertificado) blocoCertificado.style.display = '';
+                    if (labelAreaBruta) labelAreaBruta.innerText = 'Área Bruta / Total *';
+                    if (blocoCamposTerreno) blocoCamposTerreno.style.display = 'none';
+                    if (campoAreaUrbana) campoAreaUrbana.style.display = 'none';
+                    if (campoAreaRustica) campoAreaRustica.style.display = 'none';
+                }
+            }
+
+            if (selectCategoria) {
+                selectCategoria.addEventListener('change', atualizarFormularioPorCategoria);
+                atualizarFormularioPorCategoria();
+            }
+            if (selectTipoTerreno) {
+                selectTipoTerreno.addEventListener('change', () => { atualizarCamposTerreno(); somarAreasTerreno(); });
+            }
+            if (inputAreaUrbana) inputAreaUrbana.addEventListener('input', somarAreasTerreno);
+            if (inputAreaRustica) inputAreaRustica.addEventListener('input', somarAreasTerreno);
 
             // ==========================================
-            // 4. GESTÃO E ARRASTAR DE FOTOS
+            // 4. GALERIA DE FOTOGRAFIAS (EXISTENTES + NOVAS)
             // ==========================================
             let ficheirosEmMemoria = [
                 @if (Model.Fotos != null)
@@ -546,18 +597,22 @@
                     int idFalso = -1000;
                     foreach (var f in Model.Fotos.OrderBy(x => x.Ordem))
                     {
-                        <text>{id: @(idFalso--), idServer: @f.Id, isServer: true, dataUrl: '@f.CaminhoImagem' },</text>
+                        <text>{ id: @(idFalso--), idServer: @f.Id, isServer: true, dataUrl: '@Html.Raw(f.CaminhoImagem)' },</text>
                     }
                 }
             ];
-            let fotosRemovidasIds = [];
+
             let fotoIdCounter = 0;
             const dropzone = document.getElementById('dropzone');
-            const inputReal = document.getElementById('fotosInputReal');
+            const inputFotos = document.getElementById('fotosInputReal');
             const gallery = document.getElementById('gallery');
             const form = document.getElementById('imovelForm');
+            const inputOrdem = document.getElementById('existingPhotoOrder');
+            const zoomImagem = document.getElementById('zoomImagem');
+            const zoomModalEl = document.getElementById('fotoZoomModal');
+            const zoomModal = zoomModalEl ? new bootstrap.Modal(zoomModalEl) : null;
 
-            dropzone.addEventListener('click', () => inputReal.click());
+            dropzone.addEventListener('click', () => inputFotos.click());
             dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
             dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
             dropzone.addEventListener('drop', (e) => {
@@ -565,10 +620,9 @@
                 dropzone.classList.remove('dragover');
                 processarFicheiros(e.dataTransfer.files);
             });
-
-            inputReal.addEventListener('change', (e) => {
+            inputFotos.addEventListener('change', (e) => {
                 processarFicheiros(e.target.files);
-                inputReal.value = '';
+                inputFotos.value = '';
             });
 
             function processarFicheiros(files) {
@@ -577,12 +631,19 @@
                         const reader = new FileReader();
                         reader.readAsDataURL(file);
                         reader.onload = (e) => {
-                            ficheirosEmMemoria.push({ id: fotoIdCounter++, isServer: false, file: file, dataUrl: e.target.result });
+                            ficheirosEmMemoria.push({
+                                id: fotoIdCounter++,
+                                isServer: false,
+                                file: file,
+                                dataUrl: e.target.result
+                            });
                             desenharGaleria();
                         };
                     }
                 });
             }
+
+            let itemArrastado = null;
 
             function desenharGaleria() {
                 gallery.innerHTML = '';
@@ -591,77 +652,90 @@
                     thumb.className = 'photo-thumbnail';
                     thumb.draggable = true;
                     thumb.dataset.id = item.id;
-                    const badgeText = index === 0 ? '<i class="bi bi-star-fill text-warning"></i> Capa' : (index + 1);
+
+                    const badgeText = index === 0 ? '<i class="bi bi-star-fill text-dark"></i> Capa' : (index + 1);
+
                     thumb.innerHTML = `
                         <div class="photo-badge">${badgeText}</div>
-                        <img src="${item.dataUrl}">
+                        <img src="${item.dataUrl}" alt="Foto ${index + 1}">
                         <div class="photo-actions">
-                            <button type="button" class="btn btn-sm btn-light rounded-circle" onclick="window.abrirZoom('${item.dataUrl}')"><i class="bi bi-search"></i></button>
-                            <button type="button" class="btn btn-sm btn-danger rounded-circle" onclick="window.removerFoto(${item.id})"><i class="bi bi-trash"></i></button>
+                            <button type="button" class="btn btn-sm btn-light rounded-circle btn-zoom"><i class="bi bi-search"></i></button>
+                            <button type="button" class="btn btn-sm btn-danger rounded-circle btn-remover"><i class="bi bi-trash"></i></button>
                         </div>`;
-                    thumb.addEventListener('dragstart', handleDragStart);
-                    thumb.addEventListener('dragover', handleDragOver);
-                    thumb.addEventListener('dragleave', handleDragLeave);
-                    thumb.addEventListener('drop', handleDrop);
-                    thumb.addEventListener('dragend', handleDragEnd);
+
+                    thumb.querySelector('.btn-zoom').addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        if (zoomModal && zoomImagem) {
+                            zoomImagem.src = item.dataUrl;
+                            zoomModal.show();
+                        }
+                    });
+
+                    thumb.querySelector('.btn-remover').addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        ficheirosEmMemoria = ficheirosEmMemoria.filter(f => f.id !== item.id);
+                        desenharGaleria();
+                    });
+
+                    thumb.addEventListener('dragstart', function (e) {
+                        itemArrastado = this;
+                        this.classList.add('dragging');
+                        e.dataTransfer.effectAllowed = 'move';
+                    });
+
+                    thumb.addEventListener('dragover', function (e) {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (itemArrastado !== this) this.classList.add('drag-over');
+                        return false;
+                    });
+
+                    thumb.addEventListener('dragleave', function () { this.classList.remove('drag-over'); });
+
+                    thumb.addEventListener('drop', function (e) {
+                        e.stopPropagation();
+                        this.classList.remove('drag-over');
+                        if (itemArrastado && itemArrastado !== this) {
+                            const idArrastado = parseInt(itemArrastado.dataset.id, 10);
+                            const idAlvo = parseInt(this.dataset.id, 10);
+                            const idxOrig = ficheirosEmMemoria.findIndex(f => f.id === idArrastado);
+                            const idxDest = ficheirosEmMemoria.findIndex(f => f.id === idAlvo);
+                            const [movido] = ficheirosEmMemoria.splice(idxOrig, 1);
+                            ficheirosEmMemoria.splice(idxDest, 0, movido);
+                            desenharGaleria();
+                        }
+                        return false;
+                    });
+
+                    thumb.addEventListener('dragend', function () {
+                        this.classList.remove('dragging');
+                        document.querySelectorAll('.photo-thumbnail').forEach(el => el.classList.remove('drag-over'));
+                    });
+
                     gallery.appendChild(thumb);
                 });
-
-                let orderInput = document.getElementById('existingPhotoOrder');
-                if (!orderInput) {
-                    orderInput = document.createElement('input');
-                    orderInput.type = 'hidden';
-                    orderInput.id = 'existingPhotoOrder';
-                    orderInput.name = 'existingPhotoOrder';
-                    form.appendChild(orderInput);
-                }
-                orderInput.value = ficheirosEmMemoria.map(f => f.isServer ? `old_${f.idServer}` : `new_${ficheirosEmMemoria.filter(x => !x.isServer).indexOf(f)}`).join(',');
             }
-
-            window.removerFoto = function(id) {
-                const index = ficheirosEmMemoria.findIndex(f => f.id === id);
-                if (index > -1) {
-                    const fotoRemover = ficheirosEmMemoria[index];
-                    if (fotoRemover.isServer) {
-                        fotosRemovidasIds.push(fotoRemover.idServer);
-                        document.getElementById('fotosRemovidasInput').value = fotosRemovidasIds.join(',');
-                    }
-                    ficheirosEmMemoria.splice(index, 1);
-                    desenharGaleria();
-                }
-            }
-
-            window.abrirZoom = function(srcData) {
-                document.getElementById('zoomImagem').src = srcData;
-                new bootstrap.Modal(document.getElementById('fotoZoomModal')).show();
-            }
-
-            let itemArrastado = null;
-            function handleDragStart(e) { itemArrastado = this; this.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; }
-            function handleDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (itemArrastado !== this) { this.classList.add('drag-over'); } return false; }
-            function handleDragLeave(e) { this.classList.remove('drag-over'); }
-            function handleDrop(e) {
-                e.stopPropagation(); this.classList.remove('drag-over');
-                if (itemArrastado !== this) {
-                    const idArrastado = parseInt(itemArrastado.dataset.id);
-                    const idAlvo = parseInt(this.dataset.id);
-                    const indexArrastado = ficheirosEmMemoria.findIndex(f => f.id === idArrastado);
-                    const indexAlvo = ficheirosEmMemoria.findIndex(f => f.id === idAlvo);
-                    const ficheiroMover = ficheirosEmMemoria.splice(indexArrastado, 1)[0];
-                    ficheirosEmMemoria.splice(indexAlvo, 0, ficheiroMover);
-                    desenharGaleria();
-                }
-                return false;
-            }
-            function handleDragEnd() { this.classList.remove('dragging'); document.querySelectorAll('.photo-thumbnail').forEach(el => el.classList.remove('drag-over')); }
-
-            form.addEventListener('submit', (e) => {
-                const dt = new DataTransfer();
-                ficheirosEmMemoria.forEach(item => { if (!item.isServer && item.file) dt.items.add(item.file); });
-                inputReal.files = dt.files;
-            });
 
             desenharGaleria();
+
+            form.addEventListener('submit', function () {
+                const dt = new DataTransfer();
+                const ordemTokens = [];
+                let newFileIndex = 0;
+
+                ficheirosEmMemoria.forEach(item => {
+                    if (item.isServer) {
+                        ordemTokens.push('old_' + item.idServer);
+                    } else if (item.file) {
+                        dt.items.add(item.file);
+                        ordemTokens.push('new_' + newFileIndex);
+                        newFileIndex++;
+                    }
+                });
+
+                inputFotos.files = dt.files;
+                inputOrdem.value = ordemTokens.join(',');
+            });
         });
     </script>
 }

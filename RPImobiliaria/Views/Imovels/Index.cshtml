@@ -2,8 +2,8 @@
 @{
     ViewData["Title"] = "Imóveis";
     var filtrosAvancadosAtivos = Model.EstadoId.HasValue || Model.StatusId.HasValue || Model.CertificadoId.HasValue ||
-        Model.CasasBanho.HasValue || Model.Estacionamento.HasValue || Model.AreaMin.HasValue || Model.AreaMax.HasValue ||
-        Model.AnoConstrucaoMin.HasValue || Model.CaracteristicasIds.Any();
+        Model.CasasBanho.HasValue || Model.Estacionamento.HasValue || Model.PrecoMin.HasValue || Model.PrecoMax.HasValue ||
+        Model.AreaMin.HasValue || Model.AreaMax.HasValue || Model.AnoConstrucaoMin.HasValue || Model.CaracteristicasIds.Any();
 
     // ==========================================
     // FORÇAR PONTOS NOS MILHARES E VÍRGULAS NAS DECIMAIS
@@ -11,6 +11,14 @@
     var culturaPT = new System.Globalization.CultureInfo("pt-PT");
     culturaPT.NumberFormat.NumberGroupSeparator = ".";
     culturaPT.NumberFormat.NumberDecimalSeparator = ",";
+
+    // Limites dinâmicos do Slider de Preço vindos do Controller (alinhados com o step de 500)
+    var minGlobal = (int)Math.Floor(Model.PrecoMinimoGlobal);
+    var maxGlobal = (int)Math.Ceiling(Model.PrecoMaximoGlobal);
+    if (maxGlobal <= minGlobal) { maxGlobal = minGlobal + 10000; }
+
+    var valMinAtual = Model.PrecoMin.HasValue ? Math.Max(minGlobal, (int)Model.PrecoMin.Value) : minGlobal;
+    var valMaxAtual = Model.PrecoMax.HasValue ? Math.Min(maxGlobal, (int)Model.PrecoMax.Value) : maxGlobal;
 }
 
 <style>
@@ -30,6 +38,72 @@
         border-top-right-radius: 6px;
         border-bottom-right-radius: 6px;
         pointer-events: none;
+    }
+
+    /* Slider Duplo (Scroll) de Preço */
+    .range-slider-container {
+        position: relative;
+        height: 38px;
+        display: flex;
+        align-items: center;
+    }
+
+    .range-slider-container input[type="range"] {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        pointer-events: none;
+        -webkit-appearance: none;
+        appearance: none;
+        background: none;
+        margin: 0;
+        padding: 0;
+        z-index: 3;
+    }
+
+    .range-slider-container input[type="range"]::-webkit-slider-thumb {
+        pointer-events: all;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--bs-primary);
+        border: 3px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+        -webkit-appearance: none;
+        transition: transform 0.15s ease;
+    }
+
+    .range-slider-container input[type="range"]::-webkit-slider-thumb:hover {
+        transform: scale(1.15);
+    }
+
+    .range-slider-container input[type="range"]::-moz-range-thumb {
+        pointer-events: all;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--bs-primary);
+        border: 3px solid #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+    }
+
+    .slider-track {
+        position: absolute;
+        width: 100%;
+        height: 6px;
+        background: #dee2e6;
+        border-radius: 4px;
+        z-index: 1;
+    }
+
+    .slider-range-fill {
+        position: absolute;
+        height: 6px;
+        background: var(--bs-primary);
+        border-radius: 4px;
+        z-index: 2;
     }
 </style>
 
@@ -183,14 +257,23 @@
                             <option value="2">2+ lugares</option>
                         </select>
                     </div>
+
+                    <!-- SCROLL / SLIDER DINÂMICO DE PREÇO (MÍN. E MÁX. DO SITE) -->
                     <div class="col-sm-6 col-lg-3">
-                        <label asp-for="PrecoMin" class="filter-label mb-1">Preço</label>
-                        <div class="input-group">
-                            <input asp-for="PrecoMin" type="number" min="0" class="form-control" placeholder="Mínimo" />
-                            <span class="input-group-text">—</span>
-                            <input asp-for="PrecoMax" type="number" min="0" class="form-control" placeholder="Máximo" />
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="filter-label mb-0">Preço</label>
+                            <span class="small fw-bold text-primary" id="labelIntervaloPreco">
+                                @valMinAtual.ToString("#,##0", culturaPT) € — @valMaxAtual.ToString("#,##0", culturaPT) €
+                            </span>
+                        </div>
+                        <div class="range-slider-container">
+                            <div class="slider-track"></div>
+                            <div class="slider-range-fill" id="sliderFill"></div>
+                            <input type="range" id="rangeMin" name="PrecoMin" min="@minGlobal" max="@maxGlobal" step="1" value="@valMinAtual" />
+                            <input type="range" id="rangeMax" name="PrecoMax" min="@minGlobal" max="@maxGlobal" step="1" value="@valMaxAtual" />
                         </div>
                     </div>
+
                     <div class="col-sm-6 col-lg-3">
                         <label asp-for="AreaMin" class="filter-label mb-1">Área útil (m²)</label>
                         <div class="input-group">
@@ -360,4 +443,62 @@
 
 @section Scripts {
     <script src="~/js/localizacao-cascata.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const rangeMin = document.getElementById('rangeMin');
+            const rangeMax = document.getElementById('rangeMax');
+            const sliderFill = document.getElementById('sliderFill');
+            const labelPreco = document.getElementById('labelIntervaloPreco');
+            const filterForm = document.getElementById('filterForm');
+
+            if (rangeMin && rangeMax) {
+                // Força o navegador a respeitar os atributos HTML iniciais no carregamento
+                rangeMin.value = rangeMin.getAttribute('value');
+                rangeMax.value = rangeMax.getAttribute('value');
+
+                const minTotal = parseInt(rangeMin.min, 10);
+                const maxTotal = parseInt(rangeMax.max, 10);
+
+                function atualizarSlider() {
+                    let v1 = parseInt(rangeMin.value, 10);
+                    let v2 = parseInt(rangeMax.value, 10);
+
+                    if (v1 > v2) {
+                        [v1, v2] = [v2, v1];
+                    }
+
+                    const txtMin = v1.toLocaleString('de-DE') + ' €';
+                    const txtMax = v2.toLocaleString('de-DE') + ' €';
+                    labelPreco.textContent = `${txtMin} — ${txtMax}`;
+
+                    const rangeTotal = (maxTotal - minTotal) || 1;
+                    const p1 = (v1 - minTotal) / rangeTotal;
+                    const p2 = (v2 - minTotal) / rangeTotal;
+
+                    // Compensa os 10px de raio da bolinha nas pontas
+                    const leftPx = p1 * 20;
+                    const rightPx = p2 * 20;
+
+                    sliderFill.style.left = `calc(${p1 * 100}% + ${10 - leftPx}px)`;
+                    sliderFill.style.width = `calc(${(p2 - p1) * 100}% - ${rightPx - leftPx}px)`;
+                }
+
+                // Garante que se o utilizador cruzar as bolas, PrecoMin <= PrecoMax ao submeter
+                if (filterForm) {
+                    filterForm.addEventListener('submit', function () {
+                        let v1 = parseInt(rangeMin.value, 10);
+                        let v2 = parseInt(rangeMax.value, 10);
+                        if (v1 > v2) {
+                            rangeMin.value = v2;
+                            rangeMax.value = v1;
+                        }
+                    });
+                }
+
+                rangeMin.addEventListener('input', atualizarSlider);
+                rangeMax.addEventListener('input', atualizarSlider);
+                atualizarSlider();
+            }
+        });
+    </script>
 }

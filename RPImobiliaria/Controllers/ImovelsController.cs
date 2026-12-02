@@ -36,6 +36,18 @@ namespace RPImobiliaria.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Index(ImovelCatalogoViewModel filtros)
         {
+            var precosQuery = _context.Imoveis.Where(i => !i.OcultoDoCatalogo);
+            if (await precosQuery.AnyAsync())
+            {
+                filtros.PrecoMinimoGlobal = (decimal)await precosQuery.MinAsync(i => (double)i.Preco);
+                filtros.PrecoMaximoGlobal = (decimal)await precosQuery.MaxAsync(i => (double)i.Preco);
+            }
+            else
+            {
+                filtros.PrecoMinimoGlobal = 0;
+                filtros.PrecoMaximoGlobal = 1000000;
+            }
+
             var query = _context.Imoveis
                 .Include(i => i.CategoriaImovel)
                 .Include(i => i.EstadoImovel)
@@ -68,16 +80,16 @@ namespace RPImobiliaria.Controllers
             if (filtros.EstadoId.HasValue) query = query.Where(i => i.EstadoImovelId == filtros.EstadoId.Value);
             if (filtros.StatusId.HasValue) query = query.Where(i => i.StatusImovelId == filtros.StatusId.Value);
             if (filtros.CertificadoId.HasValue) query = query.Where(i => i.CertificadoEnergeticoId == filtros.CertificadoId.Value);
-            if (filtros.DistritoId.HasValue) query = query.Where(i => i.Freguesia != null && i.Freguesia.Concelho.DistritoId == filtros.DistritoId.Value);
-            if (filtros.ConcelhoId.HasValue) query = query.Where(i => i.Freguesia != null && i.Freguesia.ConcelhoId == filtros.ConcelhoId.Value);
+            if (filtros.DistritoId.HasValue) query = query.Where(i => i.DistritoId == filtros.DistritoId.Value || (i.Freguesia != null && i.Freguesia.Concelho.DistritoId == filtros.DistritoId.Value));
+            if (filtros.ConcelhoId.HasValue) query = query.Where(i => i.ConcelhoId == filtros.ConcelhoId.Value || (i.Freguesia != null && i.Freguesia.ConcelhoId == filtros.ConcelhoId.Value));
             if (filtros.FreguesiaId.HasValue) query = query.Where(i => i.FreguesiaId == filtros.FreguesiaId.Value);
-            if (filtros.Quartos.HasValue) query = filtros.Quartos.Value >= 4 ? query.Where(i => i.Quartos >= 4) : query.Where(i => i.Quartos == filtros.Quartos.Value);
+            if (filtros.Quartos.HasValue) query = query.Where(i => i.Quartos >= filtros.Quartos.Value && (filtros.Quartos.Value >= 4 || i.Quartos == filtros.Quartos.Value));
             if (filtros.CasasBanho.HasValue) query = query.Where(i => i.CasasBanho >= filtros.CasasBanho.Value);
             if (filtros.Estacionamento.HasValue) query = query.Where(i => i.Estacionamento >= filtros.Estacionamento.Value);
             if (filtros.PrecoMin.HasValue) query = query.Where(i => i.Preco >= filtros.PrecoMin.Value);
             if (filtros.PrecoMax.HasValue) query = query.Where(i => i.Preco <= filtros.PrecoMax.Value);
-            if (filtros.AreaMin.HasValue) query = query.Where(i => i.AreaUtil >= filtros.AreaMin.Value);
-            if (filtros.AreaMax.HasValue) query = query.Where(i => i.AreaUtil <= filtros.AreaMax.Value);
+            if (filtros.AreaMin.HasValue) query = query.Where(i => (i.AreaUtil ?? i.AreaBruta) >= filtros.AreaMin.Value);
+            if (filtros.AreaMax.HasValue) query = query.Where(i => (i.AreaUtil ?? i.AreaBruta) <= filtros.AreaMax.Value);
             if (filtros.AnoConstrucaoMin.HasValue) query = query.Where(i => i.AnoConstrucao >= filtros.AnoConstrucaoMin.Value);
 
             foreach (var caracteristicaId in filtros.CaracteristicasIds.Distinct())
@@ -88,7 +100,7 @@ namespace RPImobiliaria.Controllers
             {
                 case "preco_asc": query = query.OrderBy(i => (double)i.Preco); break;
                 case "preco_desc": query = query.OrderByDescending(i => (double)i.Preco); break;
-                case "area_desc": query = query.OrderByDescending(i => i.AreaUtil); break;
+                case "area_desc": query = query.OrderByDescending(i => i.AreaUtil ?? i.AreaBruta); break;
                 case "titulo": query = query.OrderBy(i => i.Titulo); break;
                 default: query = query.OrderByDescending(i => i.DataRegisto).ThenByDescending(i => i.Id); break;
             }
@@ -229,22 +241,22 @@ namespace RPImobiliaria.Controllers
             return View();
         }
 
+        // =========================================================================
+        // POST: Imovels/Create
+        // =========================================================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin,Consultor")]
         public async Task<IActionResult> Create(
-        [Bind("Referencia,Titulo,Preco,PrecoDesde,Descricao,Quartos,CasasBanho,Estacionamento,AreaUtil,AreaBruta,TipoTerreno,AreaUrbana,AreaRustica,Piso,AnoConstrucao,NumeroFrentes,DistritoId,ConcelhoId,FreguesiaId,Zona,MoradaExata,NumeroContrato,ObservacoesInternas,ValorComissao,PercentagemComissao,ComissaoComIva,OcultoDoCatalogo,CategoriaImovelId,TipoNegocioId,EstadoImovelId,StatusImovelId,CertificadoEnergeticoId")] Imovel imovel,
-        int? clienteProprietarioId,
-        List<int> selectedCaracteristicas,
-        List<IFormFile> fotosUpload,
-        List<IFormFile> documentosUpload)
+            [Bind("Referencia,Titulo,Preco,PrecoDesde,Descricao,Quartos,CasasBanho,Estacionamento,AreaUtil,AreaBruta,TipoTerreno,AreaUrbana,AreaRustica,Piso,AnoConstrucao,NumeroFrentes,DistritoId,ConcelhoId,FreguesiaId,Zona,MoradaExata,NumeroContrato,ObservacoesInternas,ValorComissao,PercentagemComissao,ComissaoComIva,OcultoDoCatalogo,CategoriaImovelId,TipoNegocioId,EstadoImovelId,StatusImovelId,CertificadoEnergeticoId")]
+            Imovel imovel,
+            int? clienteProprietarioId,
+            List<int> selectedCaracteristicas,
+            List<IFormFile> fotosUpload,
+            List<IFormFile> documentosUpload)
         {
-            // Remove o Id (no Create é gerado pela BD)
-            ModelState.Remove("Id");
-
-            // Limpeza das entidades de navegação
-            ModelState.Remove("Consultor");
             ModelState.Remove("ConsultorId");
+            ModelState.Remove("Consultor");
             ModelState.Remove("CategoriaImovel");
             ModelState.Remove("TipoNegocio");
             ModelState.Remove("EstadoImovel");
@@ -256,127 +268,45 @@ namespace RPImobiliaria.Controllers
             ModelState.Remove("Fotos");
             ModelState.Remove("Documentos");
             ModelState.Remove("Caracteristicas");
+            ModelState.Remove("ImoveisCaracteristicas");
             ModelState.Remove("Proprietarios");
-
-            // Limpeza de campos numéricos opcionais
-            ModelState.Remove("Quartos");
-            ModelState.Remove("CasasBanho");
-            ModelState.Remove("Piso");
-            ModelState.Remove("AnoConstrucao");
-            ModelState.Remove("NumeroFrentes");
-            ModelState.Remove("AreaUtil");
-            ModelState.Remove("AreaUrbana");
-            ModelState.Remove("AreaRustica");
-
-            if (imovel.DataRegisto == default)
-            {
-                imovel.DataRegisto = DateTime.Now;
-                ModelState.Remove("DataRegisto");
-            }
 
             if (ModelState.IsValid)
             {
-                try
+                var user = await _userManager.GetUserAsync(User);
+                if (user != null)
                 {
-                    var user = await _userManager.GetUserAsync(User);
-                    if (user != null)
-                    {
-                        var consultor = await _context.Consultores.FirstOrDefaultAsync(c => c.ApplicationUserId == user.Id);
-                        if (consultor != null)
-                        {
-                            imovel.ConsultorId = consultor.Id;
-                        }
-                    }
+                    var consultorLogado = await _context.Consultores.FirstOrDefaultAsync(c => c.ApplicationUserId == user.Id);
+                    if (consultorLogado != null) imovel.ConsultorId = consultorLogado.Id;
+                }
 
-                    _context.Add(imovel);
+                imovel.DataRegisto = DateTime.Now;
+                _context.Add(imovel);
+                await _context.SaveChangesAsync();
+
+                if (clienteProprietarioId.HasValue)
+                {
+                    _context.ImoveisProprietarios.Add(new ImovelProprietario { ImovelId = imovel.Id, ClienteId = clienteProprietarioId.Value });
                     await _context.SaveChangesAsync();
-
-                    // Gravar Proprietário
-                    if (clienteProprietarioId.HasValue && clienteProprietarioId.Value > 0)
-                    {
-                        _context.ImoveisProprietarios.Add(new ImovelProprietario
-                        {
-                            ImovelId = imovel.Id,
-                            ClienteId = clienteProprietarioId.Value
-                        });
-                        await _context.SaveChangesAsync();
-                    }
-
-                    // Gravar Características
-                    if (selectedCaracteristicas != null && selectedCaracteristicas.Any())
-                    {
-                        foreach (var caracId in selectedCaracteristicas)
-                        {
-                            _context.ImoveisCaracteristicas.Add(new ImovelCaracteristica
-                            {
-                                ImovelId = imovel.Id,
-                                CaracteristicaId = caracId
-                            });
-                        }
-                        await _context.SaveChangesAsync();
-                    }
-
-                    // Gravar Fotos
-                    if (fotosUpload != null && fotosUpload.Count > 0)
-                    {
-                        string pastaFotos = Path.Combine(_hostEnvironment.WebRootPath, "uploads", "imoveis");
-                        if (!Directory.Exists(pastaFotos))
-                        {
-                            Directory.CreateDirectory(pastaFotos);
-                        }
-
-                        int ordem = 1;
-                        foreach (var foto in fotosUpload)
-                        {
-                            if (foto != null && foto.Length > 0)
-                            {
-                                string nomeFicheiro = Guid.NewGuid().ToString() + Path.GetExtension(foto.FileName);
-                                string caminho = Path.Combine(pastaFotos, nomeFicheiro);
-
-                                using (var stream = new FileStream(caminho, FileMode.Create))
-                                {
-                                    await foto.CopyToAsync(stream);
-                                }
-
-                                _context.Add(new FotoImovel
-                                {
-                                    ImovelId = imovel.Id,
-                                    CaminhoImagem = "/uploads/imoveis/" + nomeFicheiro,
-                                    Ordem = ordem++
-                                });
-                            }
-                        }
-                        await _context.SaveChangesAsync();
-                    }
-
-                    return RedirectToAction(nameof(Index));
                 }
-                catch (Exception ex)
+
+                if (selectedCaracteristicas != null && selectedCaracteristicas.Any())
                 {
-                    var msg = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
-                    ModelState.AddModelError("", "Erro na Base de Dados: " + msg);
-                }
-            }
-            else
-            {
-                // Se a validação chumbou, lista os campos culpados no topo
-                foreach (var estado in ModelState)
-                {
-                    foreach (var erro in estado.Value.Errors)
+                    foreach (var caracId in selectedCaracteristicas)
                     {
-                        ModelState.AddModelError("", $"Campo [{estado.Key}]: {erro.ErrorMessage}");
+                        _context.ImoveisCaracteristicas.Add(new ImovelCaracteristica { ImovelId = imovel.Id, CaracteristicaId = caracId });
                     }
+                    await _context.SaveChangesAsync();
                 }
+
+                await ProcessarUploadFotos(imovel.Id, fotosUpload);
+                await ProcessarUploadDocumentos(imovel.Id, documentosUpload);
+
+                TempData["MensagemSucesso"] = "Imóvel criado com sucesso.";
+                return RedirectToAction(nameof(Gestao));
             }
 
-            // Recarregar Dropdowns
-            ViewBag.TipoNegocioId = new SelectList(_context.TiposNegocio, "Id", "Nome", imovel.TipoNegocioId);
-            ViewBag.CategoriaImovelId = new SelectList(_context.CategoriasImovel, "Id", "Nome", imovel.CategoriaImovelId);
-            ViewBag.EstadoImovelId = new SelectList(_context.EstadosImovel, "Id", "Nome", imovel.EstadoImovelId);
-            ViewBag.StatusImovelId = new SelectList(_context.StatusImoveis, "Id", "Nome", imovel.StatusImovelId);
-            ViewBag.CertificadoEnergeticoId = new SelectList(_context.CertificadosEnergeticos, "Id", "Nome", imovel.CertificadoEnergeticoId);
-            ViewBag.GruposComCaracteristicas = await _context.GruposCaracteristicas.Include(g => g.Caracteristicas).ToListAsync();
-
+            await CarregarDropdownsAsync(imovel, clienteProprietarioId, selectedCaracteristicas);
             return View(imovel);
         }
 
@@ -410,7 +340,7 @@ namespace RPImobiliaria.Controllers
         [Authorize(Roles = "Admin,Consultor")]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("Id,Referencia,Titulo,Preco,PrecoDesde,Descricao,Quartos,CasasBanho,Estacionamento,AreaUtil,AreaBruta,TipoTerreno,AreaUrbana,AreaRustica,Piso,AnoConstrucao,NumeroFrentes,DistritoId,ConcelhoId,FreguesiaId,Zona,MoradaExata,NumeroContrato,ObservacoesInternas,ValorComissao,PercentagemComissao,ComissaoComIva,OcultoDoCatalogo,DataRegisto,CategoriaImovelId,TipoNegocioId,EstadoImovelId,StatusImovelId,CertificadoEnergeticoId,ConsultorId")]
+            [Bind("Id,Referencia,Titulo,Preco,PrecoDesde,Descricao,Quartos,CasasBanho,Estacionamento,AreaUtil,AreaBruta,TipoTerreno,AreaUrbana,AreaRustica,Piso,AnoConstrucao,NumeroFrentes,DistritoId,ConcelhoId,FreguesiaId,Zona,MoradaExata,NumeroContrato,ObservacoesInternas,ValorComissao,PercentagemComissao,ComissaoComIva,OcultoDoCatalogo,EmDestaque,DataRegisto,CategoriaImovelId,TipoNegocioId,EstadoImovelId,StatusImovelId,CertificadoEnergeticoId,ConsultorId")]
             Imovel imovel,
             List<int> selectedCaracteristicas,
             List<IFormFile> novasFotos,
@@ -428,10 +358,14 @@ namespace RPImobiliaria.Controllers
             ModelState.Remove("EstadoImovel");
             ModelState.Remove("StatusImovel");
             ModelState.Remove("CertificadoEnergetico");
+            ModelState.Remove("Distrito");
+            ModelState.Remove("Concelho");
+            ModelState.Remove("Freguesia");
             ModelState.Remove("Fotos");
             ModelState.Remove("Documentos");
             ModelState.Remove("Caracteristicas");
-            ModelState.Remove("Freguesia");
+            ModelState.Remove("ImoveisCaracteristicas");
+            ModelState.Remove("Proprietarios");
 
             if (ModelState.IsValid)
             {
@@ -456,9 +390,10 @@ namespace RPImobiliaria.Controllers
 
                     if (!string.IsNullOrEmpty(existingPhotoOrder))
                     {
-                        var itensOrdem = existingPhotoOrder.Split(',').Select(s => s.Trim()).ToList();
+                        var itensOrdem = existingPhotoOrder.Split(',').Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
                         int ordemAtual = 1;
                         var listaNovasFotos = novasFotos?.ToList() ?? new List<IFormFile>();
+                        var idsMantidos = new HashSet<int>();
 
                         string pastaUploads = Path.Combine(_hostEnvironment.WebRootPath, "uploads", "imoveis");
                         if (listaNovasFotos.Any() && !Directory.Exists(pastaUploads)) Directory.CreateDirectory(pastaUploads);
@@ -474,6 +409,7 @@ namespace RPImobiliaria.Controllers
                                     {
                                         foto.Ordem = ordemAtual;
                                         _context.Update(foto);
+                                        idsMantidos.Add(foto.Id);
                                         ordemAtual++;
                                     }
                                 }
@@ -498,6 +434,20 @@ namespace RPImobiliaria.Controllers
                                     }
                                 }
                             }
+                        }
+
+                        var fotosParaApagar = await _context.Fotos
+                            .Where(f => f.ImovelId == id && !idsMantidos.Contains(f.Id))
+                            .ToListAsync();
+
+                        foreach (var fotoApagar in fotosParaApagar)
+                        {
+                            if (!string.IsNullOrEmpty(fotoApagar.CaminhoImagem))
+                            {
+                                string caminhoFisico = Path.Combine(_hostEnvironment.WebRootPath, fotoApagar.CaminhoImagem.TrimStart('/'));
+                                if (System.IO.File.Exists(caminhoFisico)) System.IO.File.Delete(caminhoFisico);
+                            }
+                            _context.Fotos.Remove(fotoApagar);
                         }
                     }
 
@@ -525,12 +475,18 @@ namespace RPImobiliaria.Controllers
                     if (!ImovelExists(imovel.Id))
                     {
                         TempData["MensagemErro"] = $"O imóvel REF: SHARP-{imovel.Id:D5} já foi apagado por outro utilizador.";
-                        return RedirectToAction(nameof(Index));
+                        return RedirectToAction(nameof(Gestao));
                     }
                     else throw;
                 }
-                return RedirectToAction(nameof(Index));
+
+                TempData["MensagemSucesso"] = "Imóvel atualizado com sucesso.";
+                return RedirectToAction(nameof(Gestao));
             }
+
+            // Recarrega fotos e documentos atuais caso falhe alguma validação para não desaparecerem no ecrã
+            imovel.Fotos = await _context.Fotos.Where(f => f.ImovelId == id).AsNoTracking().ToListAsync();
+            imovel.Documentos = await _context.Documentos.Where(d => d.ImovelId == id).AsNoTracking().ToListAsync();
 
             await CarregarDropdownsAsync(imovel, clienteProprietarioId, selectedCaracteristicas);
             return View(imovel);
@@ -548,9 +504,7 @@ namespace RPImobiliaria.Controllers
                 .Include(i => i.Consultor)
                 .Include(i => i.Distrito)
                 .Include(i => i.Concelho)
-                .Include(i => i.Freguesia)
-                    .ThenInclude(f => f.Concelho)
-                        .ThenInclude(c => c.Distrito)
+                .Include(i => i.Freguesia).ThenInclude(f => f.Concelho).ThenInclude(c => c.Distrito)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (imovel == null) return NotFound();
@@ -599,9 +553,10 @@ namespace RPImobiliaria.Controllers
 
                 _context.Imoveis.Remove(imovel);
                 await _context.SaveChangesAsync();
+                TempData["MensagemSucesso"] = "Imóvel apagado com sucesso.";
             }
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Gestao));
         }
 
         private bool ImovelExists(int id)

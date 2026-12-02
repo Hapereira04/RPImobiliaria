@@ -30,6 +30,8 @@ public class ImovelCatalogoViewModel
     public int? Estacionamento { get; set; }
     public decimal? PrecoMin { get; set; }
     public decimal? PrecoMax { get; set; }
+    public decimal PrecoMinimoGlobal { get; set; }
+    public decimal PrecoMaximoGlobal { get; set; }
     public double? AreaMin { get; set; }
     public double? AreaMax { get; set; }
     public int? AnoConstrucaoMin { get; set; }
